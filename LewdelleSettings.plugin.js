@@ -2,7 +2,7 @@
  * @name Lewdelle Settings
  * @author Lewdelle
  * @authorLink https://github.com/Lewdelle
- * @version 2.0.0
+ * @version 2.1.0
  * @description Settings interface for Lewdelle Theme. Toggle features and adjust colours without editing CSS.
  * @source https://github.com/Lewdelle/Lewdelle-Settings/blob/main/LewdelleSettings.plugin.js
  * @updateUrl https://raw.githubusercontent.com/Lewdelle/Lewdelle-Settings/main/LewdelleSettings.plugin.js
@@ -19,6 +19,23 @@ module.exports = meta => {
   const OLD_THEME_NAME = 'Lovelace';
   const OLD_PLUGIN_NAME = 'LovelaceSettings';
   const STYLE_ID = meta.slug + '-vars';
+
+  const PATCH_NOTES = [
+    { version: '2.1.0', items: [
+      'New: Patch notes window',
+      'Changed: Sliders are filled up to the heart',
+      'Changed: Default background blur 0px, light 85%',
+    ] },
+    { version: '2.0.0', items: [
+      'New: Name, was LovelaceSettings',
+      'New: Switch for the Lewdelle icon',
+      'New: Notice when the old plugin or theme is on',
+      'Changed: Panel in the new look',
+      'Changed: Cyan and magenta as default colours',
+      'Fixed: Toolbar button in the friends list',
+      'Fixed: Window no longer moves when you use the panel',
+    ] },
+  ];
 
   const defaults = {
     hearts:          true,
@@ -37,8 +54,8 @@ module.exports = meta => {
     listAlpha:       4,
     blurPopup:       6,
     blurList:        0,
-    bgBlur:          14,
-    bgBrightness:    40,
+    bgBlur:          0,
+    bgBrightness:    85,
     spotifyBlur:     9,
     spotifyBright:   50,
     bgImage:         '',
@@ -110,9 +127,20 @@ module.exports = meta => {
     return taken;
   }
 
+  // Einmalig, sonst könnte niemand diese beiden Werte noch absichtlich einstellen.
+  function dropOldBackgroundDefaults(stored) {
+    if (Data.load(meta.slug, 'backgroundDefaultsChecked')) return stored;
+    Data.save(meta.slug, 'backgroundDefaultsChecked', true);
+    if (stored.bgBlur !== 14 || stored.bgBrightness !== 40 || stored.bgImage?.trim()) return stored;
+
+    const { bgBlur, bgBrightness, ...rest } = stored;
+    saveSettings(rest);
+    return rest;
+  }
+
   function loadSettings() {
     const stored = Data.load(meta.slug, 'settings') || takeOverOldSettings();
-    return { ...defaults, ...stored };
+    return { ...defaults, ...dropOldBackgroundDefaults(stored || {}) };
   }
 
   function saveSettings(settings) {
@@ -331,6 +359,7 @@ module.exports = meta => {
           min, max, step: 1,
           value,
           className: 'LewdelleSettings-range',
+          style: { '--ls-fill': (value - min) / (max - min) },
           onMouseDown: e => e.stopPropagation(),
           onChange: e => onChange(Number(e.target.value)),
         }),
@@ -533,6 +562,12 @@ module.exports = meta => {
           onChange: v => set(sl.key, v),
         })),
 
+        jsx('button', {
+          key: 'notes',
+          className: 'LewdelleSettings-preset LewdelleSettings-notes',
+          onClick: () => { onRequestClose?.(); showPatchNotes(); },
+          children: 'Patch notes'
+        }),
       ]
     });
   }
@@ -803,6 +838,7 @@ html.lv-no-glow :is(.LewdelleSettings-toolbarButton, .LewdelleSettings-popout) {
 .LewdelleSettings-hex.invalid { border-color: #ff9098; background: #08060d; box-shadow: none; }
 
 .LewdelleSettings-slider { margin-bottom: 12px; }
+.LewdelleSettings-notes { margin-top: 6px; }
 .LewdelleSettings-sliderHead {
   display: flex; align-items: center; gap: 8px; margin-bottom: 5px;
 }
@@ -821,7 +857,8 @@ html.lv-no-glow :is(.LewdelleSettings-toolbarButton, .LewdelleSettings-popout) {
   -webkit-appearance: none; appearance: none; background: none;
 }
 .LewdelleSettings-range::-webkit-slider-runnable-track {
-  height: 6px; border-radius: 1px 5px; background: var(--ls-rim);
+  height: 6px; border-radius: 1px 5px;
+  background: var(--ls-rim) 0 / calc(10px + (100% - 20px) * var(--ls-fill)) 100% no-repeat #383047;
 }
 .LewdelleSettings-range::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none;
@@ -946,6 +983,42 @@ html.lv-no-hearts .LewdelleSettings-range::-webkit-slider-thumb {
     return gefunden;
   }
 
+  // Das Theme bringt seine Einträge im Dateikopf selbst mit, so passen sie immer zur Version.
+  function themePatchNotes() {
+    const block = /\/\* Patch notes\r?\n([\s\S]*?)\*\//.exec(Themes.get(THEME_NAME)?.css ?? '')?.[1] ?? '';
+    const notes = [];
+    for (const line of block.split(/\r?\n/).map(l => l.trim()).filter(Boolean)) {
+      if (line.startsWith('- ')) notes.at(-1)?.items.push(line.slice(2));
+      else notes.push({ version: line, items: [] });
+    }
+    return notes;
+  }
+
+  function showPatchNotes(themeNotes = themePatchNotes(), pluginNotes = PATCH_NOTES) {
+    const section = name => ({ version, items }) => ({ title: `${name} ${version}`, type: 'improved', items });
+    UI.showChangelogModal({
+      title: 'Patch notes',
+      subtitle: 'Lewdelle Theme and Lewdelle Settings',
+      changes: [...themeNotes.map(section(THEME_NAME)), ...pluginNotes.map(section(meta.name))],
+    });
+  }
+
+  function checkPatchNotes() {
+    const now = { plugin: meta.version, theme: Themes.get(THEME_NAME)?.version ?? null };
+    const seen = Data.load(meta.slug, 'patchNotesSeen');
+    if (seen?.plugin === now.plugin && seen.theme === now.theme) return;
+    Data.save(meta.slug, 'patchNotesSeen', now);
+
+    const usedBefore = seen || Data.load(meta.slug, 'settings');
+    if (!usedBefore) return;
+    const unseen = (notes, last) => seen
+      ? (last ? notes.filter(n => istNeuer(n.version, last)) : [])
+      : notes.slice(0, 1);
+    const theme = unseen(themePatchNotes(), seen?.theme);
+    const plugin = unseen(PATCH_NOTES, seen?.plugin);
+    if (theme.length || plugin.length) showPatchNotes(theme, plugin);
+  }
+
   function forceRerenderToolbar() {
     const selector = constants.toolbarClasses?.toolbar;
     if (!selector) return;
@@ -998,7 +1071,10 @@ html.lv-no-hearts .LewdelleSettings-range::-webkit-slider-thumb {
   function start() {
     updateTimer = setTimeout(() => { pruefeAufUpdates(); }, UPDATE_VERZOEGERUNG);
     checkConflict();
-    watchTimer = setInterval(checkConflict, 3000);
+    watchTimer = setInterval(() => {
+      checkConflict();
+      if (active) checkPatchNotes();
+    }, 3000);
   }
 
   function activate() {

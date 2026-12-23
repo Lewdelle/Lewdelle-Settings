@@ -8,6 +8,14 @@ Versioning follows [Semantic Versioning](https://semver.org):
 
 ---
 
+## 2.1.0
+
+- New: Patch notes window for theme and plugin, opens once after an update
+- Changed: Sliders are filled up to the heart
+- Changed: Default background blur 0px (was 14px), light 85% (was 40%)
+
+---
+
 ## 2.0.0
 
 ### Changed

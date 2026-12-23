@@ -92,6 +92,9 @@ skipped.
 If the check fails, nothing happens beyond a line in the console. Nothing is
 downloaded or written without pressing that button.
 
+After an update, a patch notes window opens once for the theme and the plugin.
+The **Patch notes** button at the bottom of the panel opens it again.
+
 ---
 
 ## How it works
