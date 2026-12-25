@@ -1,10 +1,27 @@
 # Changelog
 
-Versioning follows [Semantic Versioning](https://semver.org):
+Version numbers have three places. The largest change since the last release
+decides.
 
-- **PATCH** (x.y.Z) - bug fixes only.
-- **MINOR** (x.Y.0) - new controls, existing settings keep working.
-- **MAJOR** (X.0.0) - settings are renamed or removed and have to be set again.
+- **First** (X.0.0) - a complete rework, or something has to be set up again.
+- **Middle** (x.Y.0) - a new feature, a change or a notice.
+- **Last** (x.y.Z) - fixes only.
+
+---
+
+## 2.2.0
+
+### Changed
+
+- Panel width defaults to 367px (was 300px), so the panel ends where Discord's
+  own panel ends at the default sidebar width. A saved 300px is replaced once,
+  any other width stays.
+- The patch notes window shows each version once, with the groups Infos,
+  Features, Changes and Fixes below it, each with an icon.
+
+### Fixed
+
+- The patch notes window stays dark and readable in Discord's light mode.
 
 ---
 

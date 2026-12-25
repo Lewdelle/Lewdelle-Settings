@@ -2,7 +2,7 @@
  * @name Lewdelle Settings
  * @author Lewdelle
  * @authorLink https://github.com/Lewdelle
- * @version 2.1.0
+ * @version 2.2.0
  * @description Settings interface for Lewdelle Theme. Toggle features and adjust colours without editing CSS.
  * @source https://github.com/Lewdelle/Lewdelle-Settings/blob/main/LewdelleSettings.plugin.js
  * @updateUrl https://raw.githubusercontent.com/Lewdelle/Lewdelle-Settings/main/LewdelleSettings.plugin.js
@@ -21,20 +21,37 @@ module.exports = meta => {
   const STYLE_ID = meta.slug + '-vars';
 
   const PATCH_NOTES = [
+    { version: '2.2.0', items: [
+      'Changed: The panel now ends where Discord\'s ends at default sidebar width.',
+      'Changed: A saved panel width of 300px is replaced once by the new default.',
+      'Changed: Patch notes show each version once, with its groups below.',
+      'Fixed: The patch notes window is readable in Discord\'s light mode.',
+    ] },
     { version: '2.1.0', items: [
-      'New: Patch notes window',
-      'Changed: Sliders are filled up to the heart',
-      'Changed: Default background blur 0px, light 85%',
+      'New: A window shows the patch notes after an update.',
+      'Changed: Sliders are filled up to the heart.',
+      'Changed: The default background is sharper and brighter.',
     ] },
     { version: '2.0.0', items: [
-      'New: Name, was LovelaceSettings',
-      'New: Switch for the Lewdelle icon',
-      'New: Notice when the old plugin or theme is on',
-      'Changed: Panel in the new look',
-      'Changed: Cyan and magenta as default colours',
-      'Fixed: Toolbar button in the friends list',
-      'Fixed: Window no longer moves when you use the panel',
+      'Info: LovelaceSettings is now called Lewdelle Settings.',
+      'New: You can switch the Lewdelle icon on and off.',
+      'New: A notice tells you when the old plugin or theme is still on.',
+      'Changed: The settings panel has a new look.',
+      'Changed: Cyan and magenta are the default colours.',
+      'Fixed: The toolbar button works in the friends list.',
+      'Fixed: The window no longer moves when you use the panel.',
     ] },
+  ];
+
+  const NOTE_GROUPS = [
+    { prefix: 'Info: ',    label: 'Infos',    type: 'progress',
+      icon: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 11v5M12 8h.01' },
+    { prefix: 'New: ',     label: 'Features', type: 'added',
+      icon: 'M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z' },
+    { prefix: 'Changed: ', label: 'Changes',  type: 'improved',
+      icon: 'M20 11a8 8 0 0 0-14.6-3.5M5 3v5h5M4 13a8 8 0 0 0 14.6 3.5M19 21v-5h-5' },
+    { prefix: 'Fixed: ',   label: 'Fixes',    type: 'fixed',
+      icon: 'M14.5 6a4.5 4.5 0 0 0-4.3 5.8L4 18l2 2 6.2-6.2A4.5 4.5 0 0 0 18 9.5l-3 2.5-3-1-1-3z' },
   ];
 
   const defaults = {
@@ -49,7 +66,7 @@ module.exports = meta => {
     bigPicker:       true,
     glowBlue:        '#5fe6f2',
     glowPink:        '#ff5fae',
-    panelExpanded:   300,
+    panelExpanded:   367,
     panelAlpha:      6,
     listAlpha:       4,
     blurPopup:       6,
@@ -138,9 +155,20 @@ module.exports = meta => {
     return rest;
   }
 
+  // Einmalig, damit sich 300 danach noch absichtlich einstellen lässt.
+  function dropOldPanelWidth(stored) {
+    if (Data.load(meta.slug, 'panelWidthDefaultChecked')) return stored;
+    Data.save(meta.slug, 'panelWidthDefaultChecked', true);
+    if (stored.panelExpanded !== 300) return stored;
+
+    const { panelExpanded, ...rest } = stored;
+    saveSettings(rest);
+    return rest;
+  }
+
   function loadSettings() {
     const stored = Data.load(meta.slug, 'settings') || takeOverOldSettings();
-    return { ...defaults, ...dropOldBackgroundDefaults(stored || {}) };
+    return { ...defaults, ...dropOldPanelWidth(dropOldBackgroundDefaults(stored || {})) };
   }
 
   function saveSettings(settings) {
@@ -871,6 +899,34 @@ html:not(.lv-no-glow) .LewdelleSettings-range:hover::-webkit-slider-thumb {
 html.lv-no-hearts .LewdelleSettings-range::-webkit-slider-thumb {
   width: 16px; height: 16px; margin-top: -5px; border-radius: 1px 7px; background: #fff;
 }
+
+/* Immer dunkel, weil das Theme das Fenster auch in Discords hellem Modus dunkel färbt. */
+.bd-changelog-modal:has(.LewdelleSettings-noteVersion) {
+  --text-default: #f8f4fb; --text-strong: #f8f4fb; --text-muted: #cbc2da;
+  --interactive-text-default: #cbc2da; --interactive-text-hover: #f8f4fb;
+  --scrollbar-thin-thumb: #383047; --scrollbar-thin-track: transparent;
+  background-color: #181422; border-color: #383047; border-radius: 3px 28px; color: #f8f4fb;
+}
+.bd-changelog-modal h1.bd-changelog-title:has(> .LewdelleSettings-noteVersion) {
+  margin-top: 30px; padding-bottom: 6px;
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, var(--glow-blue, #5fe6f2), var(--glow-pink, #ff5fae)) 1;
+}
+.bd-changelog-modal h1.bd-changelog-title.bd-changelog-first:has(> .LewdelleSettings-noteVersion) { margin-top: 4px; }
+.bd-changelog-modal h1.bd-changelog-title:has(> .LewdelleSettings-noteGroup) { margin-top: 14px; }
+.bd-changelog-modal h1.bd-changelog-title:has(> span[class^="LewdelleSettings-note"])::after { display: none; }
+.bd-changelog-modal h1:has(> .LewdelleSettings-noteVersion) + ul { display: none; }
+.bd-changelog-modal h1:has(> .LewdelleSettings-noteGroup) + ul { margin: 8px 0 0 24px; }
+.bd-changelog-modal .bd-modal-content h1:has(> .LewdelleSettings-noteGroup) + ul li { color: #cbc2da; }
+.bd-changelog-modal .bd-modal-content h1:has(> .LewdelleSettings-noteGroup) + ul li::before { background-color: #cbc2da; }
+.LewdelleSettings-noteVersion { color: #f8f4fb; font-size: 17px; text-transform: none; }
+.LewdelleSettings-noteGroup {
+  display: flex; align-items: center; gap: 8px; font-size: 14px; text-transform: none;
+}
+.bd-changelog-progress > .LewdelleSettings-noteGroup { color: #5fe6f2; }
+.bd-changelog-added > .LewdelleSettings-noteGroup { color: #ff5fae; }
+.bd-changelog-improved > .LewdelleSettings-noteGroup { color: #b9a0ff; }
+.bd-changelog-fixed > .LewdelleSettings-noteGroup { color: #7fe0a8; }
 `;
   }
 
@@ -994,12 +1050,30 @@ html.lv-no-hearts .LewdelleSettings-range::-webkit-slider-thumb {
     return notes;
   }
 
+  const noteIcon = d => jsx('svg', {
+    width: 16, height: 16, viewBox: '0 0 24 24', 'aria-hidden': true,
+    fill: 'none', stroke: 'currentColor', strokeWidth: 2,
+    strokeLinecap: 'round', strokeLinejoin: 'round',
+    children: jsx('path', { d }),
+  });
+
   function showPatchNotes(themeNotes = themePatchNotes(), pluginNotes = PATCH_NOTES) {
-    const section = name => ({ version, items }) => ({ title: `${name} ${version}`, type: 'improved', items });
+    const sections = name => ({ version, items }) => {
+      const groups = NOTE_GROUPS
+        .map(({ prefix, label, type, icon }) => ({
+          title: jsx('span', { className: 'LewdelleSettings-noteGroup' }, noteIcon(icon), label),
+          type,
+          items: items.filter(i => i.startsWith(prefix)).map(i => i.slice(prefix.length)),
+        }))
+        .filter(s => s.items.length);
+      // BetterDiscord kennt nur Überschrift mit Liste, die Version bekommt deshalb eine leere.
+      const heading = jsx('span', { className: 'LewdelleSettings-noteVersion' }, `${name} ${version}`);
+      return groups.length ? [{ title: heading, type: 'improved', items: [] }, ...groups] : [];
+    };
     UI.showChangelogModal({
       title: 'Patch notes',
       subtitle: 'Lewdelle Theme and Lewdelle Settings',
-      changes: [...themeNotes.map(section(THEME_NAME)), ...pluginNotes.map(section(meta.name))],
+      changes: [...themeNotes.flatMap(sections(THEME_NAME)), ...pluginNotes.flatMap(sections(meta.name))],
     });
   }
 

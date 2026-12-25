@@ -8,9 +8,9 @@ The button appears in the Discord toolbar next to
 [DynamicBackgrounds](https://github.com/Lewdelle/DynamicBackgrounds), and only
 while the Lewdelle Theme is enabled.
 
-![The Lewdelle Settings window in two columns: feature switches including the Lewdelle icon, colour presets, glow colours, background field and sliders](screenshots/panel.png)
+![The Lewdelle Settings window in two columns: feature switches including the Lewdelle icon, colour presets, glow colours, background field and sliders](.github/screenshots/panel.png)
 
-![Lewdelle Settings opened from the Discord toolbar on top of the Lewdelle Theme](screenshots/in-app.png)
+![Lewdelle Settings opened from the Discord toolbar on top of the Lewdelle Theme](.github/screenshots/in-app.png)
 
 ---
 
